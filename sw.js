@@ -1,6 +1,6 @@
 /* Chantis Lager – Service Worker: App-Shell offline verfügbar machen.
    version.json wird NIE aus dem Cache beantwortet (Update-Prüfung braucht den Serverstand). */
-const CACHE = 'chantis-lager-v1.0';
+const CACHE = 'chantis-lager-v1.1';
 const DATEIEN = [
   './',
   './index.html',

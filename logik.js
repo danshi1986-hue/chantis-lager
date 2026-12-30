@@ -1,14 +1,15 @@
 /* Chantis Lager – reine Logik + Startdaten (ohne DOM, in Node testbar).
-   Quellen der Soll-Mengen: BLE-Vorratstabelle / BBK, linear auf 90 Tage hochgerechnet
-   (Recherche vom 30.12.2026). Haferflocken sind durch Grieß, Knäckebrot und mehr Mehl
-   ersetzt – Chanti mag keine Haferflocken. */
+   Normaler Haushaltsvorrat: nur normale, lange haltbare Lebensmittel – keine Pulver,
+   kein Einweich-Trockenzeug, keine Ausrüstung. Quellen der Soll-Mengen:
+   BLE-Vorratstabelle, linear auf 90 Tage hochgerechnet (Recherche vom 30.12.2026).
+   Haferflocken sind durch Knäckebrot und mehr Mehl ersetzt – Chanti mag keine Haferflocken. */
 'use strict';
 
 var SCHWELLE_PROZENT = 50;   /* Chantis Regel: unter 50 % Bestand -> auf die Einkaufsliste */
 var SCHWELLE_TAGE = 45;      /* Chantis Regel: unter 45 Tagen Reichweite (1,5 Monate) -> kaufen */
 var MHD_ROT_TAGE = 30;       /* MHD-Ampel: rot = abgelaufen oder < 30 Tage */
 var MHD_GELB_TAGE = 90;      /* MHD-Ampel: gelb = 30–90 Tage, grün = > 90 Tage */
-var STARTDATEN_VERSION = 1;
+var STARTDATEN_VERSION = 2;
 
 var KATEGORIEN = ['Getreide & Basis', 'Konserven & Protein', 'Gemüse & Obst', 'Milch & Fette', 'Wasser', 'Sonstiges & Genuss', 'Hygiene-Vorrat'];
 var LEBENSMITTEL_KATEGORIEN = ['Getreide & Basis', 'Konserven & Protein', 'Gemüse & Obst', 'Milch & Fette', 'Sonstiges & Genuss'];
@@ -18,32 +19,25 @@ var EINHEITEN = ['kg', 'l', 'Stück', 'Rollen', 'Packungen'];
 /* soll = Menge für 90 Tage / 1 Person. preis = ca. Normalpreis (Eigenmarke) pro Einheit in Euro.
    pack = übliche Packungsgröße in derselben Einheit. mhdMonate = Richtwert für die MHD-Vorauswahl. */
 var STANDARD_ARTIKEL = [
-  /* ---------- Getreide & Basis (Ziel laut BLE ≈ 29,7 kg) ---------- */
+  /* ---------- Getreide & Basis ---------- */
   { id: 'reis', name: 'Reis (Langkorn, weiß)', kategorie: 'Getreide & Basis', einheit: 'kg', soll: 9, preis: 1.60, pack: 1, lagerort: 'Speiseschrank', mhdMonate: 24, stichwoerter: ['reis'], nicht: ['milchreis', 'reiswaffel', 'reismehl'] },
   { id: 'nudeln', name: 'Nudeln (Hartweizen)', kategorie: 'Getreide & Basis', einheit: 'kg', soll: 9, preis: 1.58, pack: 0.5, lagerort: 'Speiseschrank', mhdMonate: 24, stichwoerter: ['nudeln', 'pasta', 'spaghetti', 'penne', 'fusilli', 'makaroni'], nicht: ['instant', 'chinanudeln', 'glasnudeln'] },
   { id: 'mehl', name: 'Weizenmehl', kategorie: 'Getreide & Basis', einheit: 'kg', soll: 5, preis: 0.75, pack: 1, lagerort: 'Speiseschrank', mhdMonate: 12, stichwoerter: ['mehl', 'weizenmehl'], nicht: ['paniermehl', 'backmischung'] },
-  { id: 'griess', name: 'Grieß', kategorie: 'Getreide & Basis', einheit: 'kg', soll: 3, preis: 1.20, pack: 0.5, lagerort: 'Speiseschrank', mhdMonate: 12, stichwoerter: ['grieß', 'griess'], nicht: ['baby'] },
   { id: 'knaeckebrot', name: 'Knäckebrot & Zwieback', kategorie: 'Getreide & Basis', einheit: 'kg', soll: 4, preis: 3.00, pack: 0.25, lagerort: 'Speiseschrank', mhdMonate: 12, stichwoerter: ['knäckebrot', 'knaeckebrot', 'zwieback'], nicht: [] },
-  { id: 'kartoffelpueree', name: 'Kartoffelpüree-Pulver', kategorie: 'Getreide & Basis', einheit: 'kg', soll: 1.5, preis: 2.70, pack: 0.25, lagerort: 'Speiseschrank', mhdMonate: 12, stichwoerter: ['kartoffelpüree', 'kartoffelbrei', 'püree', 'pueree'], nicht: ['frisch'] },
-  /* ---------- Konserven & Protein (Ziel laut BLE ≈ 10,8 kg) ---------- */
+  /* ---------- Konserven & Protein ---------- */
   { id: 'thunfisch', name: 'Thunfisch (Dose)', kategorie: 'Konserven & Protein', einheit: 'Stück', soll: 15, preis: 1.09, pack: 1, lagerort: 'Keller', mhdMonate: 36, stichwoerter: ['thunfisch'], nicht: ['pizza', 'salat', 'aufstrich'], muss: ['dose'] },
-  { id: 'fertiggericht-dose', name: 'Fertiggericht in Dose (Ravioli, Eintopf)', kategorie: 'Konserven & Protein', einheit: 'Stück', soll: 10, preis: 1.99, pack: 1, lagerort: 'Keller', mhdMonate: 24, stichwoerter: ['ravioli', 'eintopf', 'gulasch'], nicht: ['frisch', 'tiefkühl'], muss: ['dose'] },
-  { id: 'dauerwurst', name: 'Dauerwurst (luftgetrocknet)', kategorie: 'Konserven & Protein', einheit: 'kg', soll: 1, preis: 12.00, pack: 0.25, lagerort: 'Speiseschrank', mhdMonate: 6, stichwoerter: ['dauerwurst', 'salami'], nicht: ['aufschnitt', 'streich', 'frisch'] },
-  { id: 'volleipulver', name: 'Volleipulver', kategorie: 'Konserven & Protein', einheit: 'kg', soll: 1, preis: 12.00, pack: 0.5, lagerort: 'Speiseschrank', mhdMonate: 24, stichwoerter: ['eipulver', 'volleipulver'], nicht: [] },
-  /* ---------- Gemüse & Obst (Ziele laut BLE ≈ 36 kg + 22,5 kg) ---------- */
-  { id: 'linsen', name: 'Linsen, getrocknet', kategorie: 'Gemüse & Obst', einheit: 'kg', soll: 4, preis: 1.80, pack: 0.5, lagerort: 'Speiseschrank', mhdMonate: 18, stichwoerter: ['linsen'], nicht: ['eintopf', 'suppe', 'dose'] },
-  { id: 'bohnen-trocken', name: 'Bohnen & Kichererbsen, getrocknet', kategorie: 'Gemüse & Obst', einheit: 'kg', soll: 3, preis: 2.00, pack: 0.5, lagerort: 'Speiseschrank', mhdMonate: 18, stichwoerter: ['bohnen', 'kichererbsen'], nicht: ['kaffee', 'eintopf', 'dose', 'frisch'] },
+  { id: 'fertiggericht-dose', name: 'Fertiggericht in Dose (Ravioli, Eintopf)', kategorie: 'Konserven & Protein', einheit: 'Stück', soll: 12, preis: 1.99, pack: 1, lagerort: 'Keller', mhdMonate: 24, stichwoerter: ['ravioli', 'eintopf', 'gulasch'], nicht: ['frisch', 'tiefkühl'], muss: ['dose'] },
+  { id: 'bohnen-dose', name: 'Bohnen (Dose, verzehrfertig)', kategorie: 'Konserven & Protein', einheit: 'Stück', soll: 12, preis: 0.89, pack: 1, lagerort: 'Keller', mhdMonate: 24, stichwoerter: ['bohnen'], nicht: ['kaffee', 'frisch', 'grüne'], muss: ['dose'] },
+  /* ---------- Gemüse & Obst ---------- */
   { id: 'gemuesekonserven', name: 'Gemüsekonserven (Dose)', kategorie: 'Gemüse & Obst', einheit: 'Stück', soll: 24, preis: 0.89, pack: 1, lagerort: 'Keller', mhdMonate: 24, stichwoerter: ['erbsen', 'mais', 'möhren', 'karotten'], nicht: ['frisch', 'tiefkühl', 'baby'], muss: ['dose'] },
   { id: 'tomatenkonserven', name: 'Tomatenkonserven (Dose)', kategorie: 'Gemüse & Obst', einheit: 'Stück', soll: 10, preis: 0.59, pack: 1, lagerort: 'Keller', mhdMonate: 24, stichwoerter: ['tomaten', 'passata'], nicht: ['frisch', 'ketchup', 'tomatenmark', 'tomatensaft', 'suppe'], muss: ['dose'] },
-  { id: 'obstkonserven', name: 'Obstkonserven (Dose)', kategorie: 'Gemüse & Obst', einheit: 'Stück', soll: 8, preis: 1.49, pack: 1, lagerort: 'Keller', mhdMonate: 12, stichwoerter: ['pfirsich', 'birne', 'mandarine', 'fruchtcocktail'], nicht: ['frisch', 'saft', 'joghurt'], muss: ['dose'] },
-  { id: 'trockenobst', name: 'Trockenobst (Rosinen, Pflaumen)', kategorie: 'Gemüse & Obst', einheit: 'kg', soll: 2, preis: 6.00, pack: 0.25, lagerort: 'Speiseschrank', mhdMonate: 9, stichwoerter: ['rosinen', 'trockenobst', 'pflaumen', 'aprikosen'], nicht: ['saft', 'tomaten'] },
+  { id: 'obstkonserven', name: 'Obstkonserven (Dose)', kategorie: 'Gemüse & Obst', einheit: 'Stück', soll: 10, preis: 1.49, pack: 1, lagerort: 'Keller', mhdMonate: 12, stichwoerter: ['pfirsich', 'birne', 'mandarine', 'fruchtcocktail'], nicht: ['frisch', 'saft', 'joghurt'], muss: ['dose'] },
   { id: 'nuesse', name: 'Nüsse & Erdnüsse', kategorie: 'Gemüse & Obst', einheit: 'kg', soll: 2, preis: 7.00, pack: 0.25, lagerort: 'Speiseschrank', mhdMonate: 9, stichwoerter: ['nüsse', 'nuesse', 'erdnüsse', 'erdnuesse', 'haselnüsse', 'mandeln', 'cashew'], nicht: ['nougat', 'schoko', 'gebrannt'] },
-  /* ---------- Milch & Fette (Ziele laut BLE ≈ 22,5 kg + 3 kg) ---------- */
-  { id: 'h-milch', name: 'H-Milch (1-l-Packung)', kategorie: 'Milch & Fette', einheit: 'l', soll: 15, preis: 1.15, pack: 1, lagerort: 'Keller', mhdMonate: 5, stichwoerter: ['h-milch', 'haltbare milch', 'milch'], nicht: ['frisch', 'hafer', 'soja', 'sojadrink', 'sojamilch', 'mandel', 'schoko', 'kondens'] },
-  { id: 'milchpulver', name: 'Vollmilchpulver', kategorie: 'Milch & Fette', einheit: 'kg', soll: 1.5, preis: 9.00, pack: 0.5, lagerort: 'Speiseschrank', mhdMonate: 18, stichwoerter: ['milchpulver'], nicht: [] },
+  /* ---------- Milch & Fette ---------- */
+  { id: 'h-milch', name: 'H-Milch (1-l-Packung)', kategorie: 'Milch & Fette', einheit: 'l', soll: 24, preis: 1.15, pack: 1, lagerort: 'Keller', mhdMonate: 5, stichwoerter: ['h-milch', 'haltbare milch', 'milch'], nicht: ['frisch', 'hafer', 'soja', 'sojadrink', 'sojamilch', 'mandel', 'schoko', 'kondens'] },
   { id: 'oel', name: 'Speiseöl (Raps / Sonnenblume)', kategorie: 'Milch & Fette', einheit: 'l', soll: 3, preis: 1.99, pack: 1, lagerort: 'Keller', mhdMonate: 12, stichwoerter: ['rapsöl', 'rapsoel', 'sonnenblumenöl', 'sonnenblumenoel', 'speiseöl', 'speiseoel'], nicht: ['oliven', 'trüffel', 'motor'] },
   { id: 'erdnussbutter', name: 'Erdnussbutter', kategorie: 'Milch & Fette', einheit: 'kg', soll: 1, preis: 5.00, pack: 0.35, lagerort: 'Speiseschrank', mhdMonate: 18, stichwoerter: ['erdnussbutter', 'erdnusscreme'], nicht: [] },
-  /* ---------- Wasser (Ziel laut BBK: 2 l pro Tag -> 180 l) ---------- */
+  /* ---------- Wasser (2 l pro Tag → 180 l für 90 Tage) ---------- */
   { id: 'wasser', name: 'Mineralwasser (PET-Flasche 1,5 l)', kategorie: 'Wasser', einheit: 'l', soll: 180, preis: 0.20, pack: 1.5, lagerort: 'Keller', mhdMonate: 12, stichwoerter: ['mineralwasser', 'tafelwasser', 'wasser'], nicht: ['heilwasser', 'aromatisiert', 'energy'] },
   /* ---------- Sonstiges & Genuss ---------- */
   { id: 'zucker', name: 'Zucker', kategorie: 'Sonstiges & Genuss', einheit: 'kg', soll: 2, preis: 1.10, pack: 1, lagerort: 'Speiseschrank', mhdMonate: 60, stichwoerter: ['zucker'], nicht: ['gelier', 'zuckerfrei', 'stevia', 'puder', 'süßstoff', 'suessstoff'] },
@@ -62,52 +56,6 @@ var STANDARD_ARTIKEL = [
   { id: 'waschmittel', name: 'Waschmittel', kategorie: 'Hygiene-Vorrat', einheit: 'Packungen', soll: 2, preis: 5.00, pack: 1, lagerort: 'Wohnung', mhdMonate: 24, stichwoerter: ['waschmittel'], nicht: ['weichspüler', 'weichspueler'] },
   { id: 'desinfektion', name: 'Desinfektionsmittel', kategorie: 'Hygiene-Vorrat', einheit: 'Stück', soll: 2, preis: 2.50, pack: 1, lagerort: 'Wohnung', mhdMonate: 24, stichwoerter: ['desinfektion', 'desinfektionsmittel'], nicht: [] },
   { id: 'feuchttuecher', name: 'Feuchttücher', kategorie: 'Hygiene-Vorrat', einheit: 'Packungen', soll: 4, preis: 1.00, pack: 1, lagerort: 'Wohnung', mhdMonate: 24, stichwoerter: ['feuchttücher', 'feuchttuecher'], nicht: [] }
-];
-
-/* Überlebensplan nach BBK-Kategorien. Keine persönlichen Medikamente (Chantis Vorgabe) –
-   nur die allgemeine Hausapotheke. */
-var PLAN_KATEGORIEN = [
-  { id: 'plan-wasser', name: '💧 Wasser & Aufbereitung', punkte: [
-    { id: 'filter', text: 'Hohlfaser-Wasserfilter (z. B. Sawyer / LifeStraw)' },
-    { id: 'tabletten', text: 'Wasserentkeimungs-Tabletten (z. B. Micropur)' },
-    { id: 'kanister', text: 'Lebensmittelechte Kanister (10–20 l), mit Datum beschriftet' },
-    { id: 'abkochen', text: 'Abkochen möglich (Kocher + Brennstoff vorhanden)' }
-  ] },
-  { id: 'plan-kochen', name: '🔥 Kochen ohne Strom', warnung: '⚠ Achtung: Niemals mit Holzkohlegrill in der Wohnung kochen oder heizen – Kohlenmonoxid-Gefahr! Gaskocher nur mit Lüftung und nie unbeaufsichtigt.', punkte: [
-    { id: 'kocher', text: 'Camping-/Gaskocher oder Spirituskocher' },
-    { id: 'brennstoff', text: 'Brennstoff-Vorrat (Gaskartuschen oder 2–3 l Spiritus)' },
-    { id: 'feuer', text: 'Feuerzeug & Streichhölzer (mehrfach vorhanden)' }
-  ] },
-  { id: 'plan-licht', name: '🔦 Licht, Wärme & Info', punkte: [
-    { id: 'radio', text: 'Kurbel-/Batterieradio' },
-    { id: 'lampe', text: 'Taschenlampe + Reservebatterien' },
-    { id: 'kerzen', text: 'Kerzen / Teelichter' },
-    { id: 'powerbank', text: 'Powerbank (geladen)' },
-    { id: 'decken', text: 'Warme Decken / Schlafsack' }
-  ] },
-  { id: 'plan-hygiene', name: '🧼 Hygiene (Ausrüstung)', punkte: [
-    { id: 'toilette', text: 'Campingtoilette oder Eimer-System + Beutel' },
-    { id: 'handschuhe', text: 'Haushaltshandschuhe' },
-    { id: 'einweg', text: 'Einweggeschirr & -besteck (spart Spülwasser)' }
-  ] },
-  { id: 'plan-gesundheit', name: '🩹 Gesundheit (Hausapotheke)', punkte: [
-    { id: 'verband', text: 'DIN-Verbandskasten' },
-    { id: 'schmerzmittel', text: 'Schmerzmittel (allgemein)' },
-    { id: 'wunddesinfektion', text: 'Haut- & Wunddesinfektionsmittel' },
-    { id: 'thermometer', text: 'Fieberthermometer' },
-    { id: 'durchfall', text: 'Mittel gegen Durchfall & Erkältung' }
-  ] },
-  { id: 'plan-dokumente', name: '🗂 Dokumente & Geld', punkte: [
-    { id: 'mappe', text: 'Dokumentenmappe (wasserfest, Kopien aller wichtigen Unterlagen)' },
-    { id: 'bargeld', text: 'Bargeld in kleinen Scheinen & Münzen (ca. doppelter Wocheneinkauf)' },
-    { id: 'nummern', text: 'Wichtige Telefonnummern auf Papier' },
-    { id: 'usb', text: 'Dokumenten-Scans auf USB-Stick' }
-  ] },
-  { id: 'plan-brand', name: '🧯 Brandschutz & Notgepäck', punkte: [
-    { id: 'loescher', text: 'Feuerlöscher oder Löschdecke' },
-    { id: 'rucksack', text: 'Notfallrucksack gepackt (Kleidung, Schlafsack, Lampe)' },
-    { id: 'loeschwasser', text: 'Wassereimer / Löschwasser-Behälter bereit' }
-  ] }
 ];
 
 /* ---------------- Berechnungen ---------------- */
@@ -278,17 +226,6 @@ function erstbefuellung(alleArtikel, einst) {
   };
 }
 
-function planFortschritt(planZustand) {
-  var gesamt = 0, erledigt = 0;
-  PLAN_KATEGORIEN.forEach(function (kat) {
-    kat.punkte.forEach(function (p) {
-      gesamt += 1;
-      if (planZustand && planZustand[p.id]) erledigt += 1;
-    });
-  });
-  return { gesamt: gesamt, erledigt: erledigt, prozent: gesamt ? Math.round((erledigt / gesamt) * 100) : 0 };
-}
-
 /* ---------------- Angebots-Abgleich ---------------- */
 
 function falten(s) {
@@ -454,7 +391,6 @@ var LagerLogik = {
   LAGERORTE: LAGERORTE,
   EINHEITEN: EINHEITEN,
   STANDARD_ARTIKEL: STANDARD_ARTIKEL,
-  PLAN_KATEGORIEN: PLAN_KATEGORIEN,
   istBerechnen: istBerechnen,
   sollEffektiv: sollEffektiv,
   prozentVon: prozentVon,
@@ -471,7 +407,6 @@ var LagerLogik = {
   gruppenStats: gruppenStats,
   gesamtReichweite: gesamtReichweite,
   erstbefuellung: erstbefuellung,
-  planFortschritt: planFortschritt,
   falten: falten,
   faltenTokens: faltenTokens,
   begriffTreffer: begriffTreffer,

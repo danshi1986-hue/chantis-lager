@@ -99,14 +99,6 @@ main { padding: 14px; }
 .manuell-zeile .text.erledigt { text-decoration: line-through; color: #8b93a1; }
 .loeschen-knopf { background: none; border: none; color: #e5534b; font-size: 17px; cursor: pointer; min-width: 40px; min-height: 40px; flex: none; }
 
-/* Plan */
-.plan-punkt { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-bottom: 1px solid #262b34; cursor: pointer; }
-.plan-punkt:last-child { border-bottom: none; }
-.plan-punkt input[type="checkbox"] { width: 22px; height: 22px; flex: none; margin-top: 1px; accent-color: #43b581; }
-.plan-punkt .text { font-size: 13.5px; line-height: 1.45; min-width: 0; overflow-wrap: anywhere; }
-.plan-punkt .text.erledigt { color: #8b93a1; text-decoration: line-through; }
-.plan-warnung { background: rgba(229, 83, 75, .12); border: 1px solid #e5534b; color: #ffb3ae; border-radius: 10px; padding: 9px 11px; font-size: 12.5px; line-height: 1.5; margin-bottom: 8px; }
-
 /* Untere Navigation */
 .bottomnav {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;

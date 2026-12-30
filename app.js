@@ -1,7 +1,7 @@
 /* Chantis Lager – App-Logik & Oberfläche. Daten nur lokal (localStorage). */
 'use strict';
 
-var APP_VERSION = '1.0';
+var APP_VERSION = '1.1';
 var SPEICHER_KEY = 'chantis-lager-v1';
 var L = window.LagerLogik;
 
@@ -87,15 +87,34 @@ function leererZustand() {
     einstellungen: { personen: 1, zielTage: 90 },
     artikel: L.STANDARD_ARTIKEL.map(neuerArtikelAusStandard),
     entfernteStandard: [],
-    plan: {},
     manuell: []
   };
 }
 
+/* In v1 enthaltene Standard-Artikel, die in v2 entfallen sind (Pulver & Trockenzeug). */
+var ENTFERNTE_STANDARD_V2 = ['griess', 'kartoffelpueree', 'volleipulver', 'milchpulver', 'linsen', 'bohnen-trocken', 'trockenobst', 'dauerwurst'];
+
 /* Startdaten versionsweise zusammenführen: neue Standard-Artikel ergänzen,
-   gelöschte nicht wiederbeleben, vorhandene (auch bearbeitete) nie überschreiben. */
+   gelöschte nicht wiederbeleben, vorhandene (auch bearbeitete) nie überschreiben.
+   Migration auf v2: entfernte Standard-Artikel ohne Bestand werden gelöscht,
+   mit Bestand (> 0) bleiben sie als eigene Artikel erhalten (standard = false);
+   geänderte Soll-Werte werden für Standard-Artikel übernommen, Chargen bleiben
+   unangetastet. Der frühere Überlebensplan-Fortschritt entfällt ersatzlos. */
 function startdatenZusammenfuehren(z) {
   if (z.seedVersion >= L.STARTDATEN_VERSION) return z;
+  if ((z.seedVersion || 0) < 2) {
+    z.artikel = z.artikel.filter(function (a) {
+      if (ENTFERNTE_STANDARD_V2.indexOf(a.id) < 0) return true;
+      if (L.istBerechnen(a) > 0) { a.standard = false; return true; }
+      return false;
+    });
+    z.artikel.forEach(function (a) {
+      if (!a.standard) return;
+      var vorlage = standardArtikel(a.id);
+      if (vorlage) a.soll = vorlage.soll;
+    });
+    delete z.plan;
+  }
   var vorhanden = {};
   z.artikel.forEach(function (a) { vorhanden[a.id] = true; });
   var entfernt = {};
@@ -116,7 +135,6 @@ function laden() {
   try {
     var z = JSON.parse(roh);
     if (!z || !Array.isArray(z.artikel) || !z.einstellungen) throw new Error('kaputt');
-    z.plan = z.plan || {};
     z.manuell = z.manuell || [];
     z.entfernteStandard = z.entfernteStandard || [];
     state = startdatenZusammenfuehren(z);
@@ -144,7 +162,7 @@ function einst() { return state.einstellungen; }
 
 function zeigeView(name) {
   aktuelleView = name;
-  ['start', 'lager', 'kaufen', 'plan', 'einstellungen'].forEach(function (v) {
+  ['start', 'lager', 'kaufen', 'einstellungen'].forEach(function (v) {
     document.getElementById('view-' + v).classList.toggle('versteckt', v !== name);
   });
   var knöpfe = document.querySelectorAll('.bottomnav button');
@@ -156,11 +174,10 @@ function zeigeView(name) {
 function render() {
   var scrollY = window.scrollY || 0;
   document.getElementById('kopf-unter').textContent =
-    'Ziel: ' + einst().zielTage + ' Tage überleben · ' + einst().personen + (einst().personen === 1 ? ' Person' : ' Personen');
+    'Dein Vorrat für ' + einst().zielTage + ' Tage · ' + einst().personen + (einst().personen === 1 ? ' Person' : ' Personen');
   renderStart();
   renderLager();
   renderKaufen();
-  renderPlan();
   renderEinstellungen();
   var anzahl = L.kaufVorschlaege(state.artikel, [], einst(), heuteIso()).length + state.manuell.filter(function (m) { return !m.erledigt; }).length;
   var badge = document.getElementById('nav-badge');
@@ -191,7 +208,6 @@ function ampelBadge(artikel) {
 function renderStart() {
   var heute = heuteIso();
   var gesamt = L.gesamtReichweite(state.artikel, einst());
-  var plan = L.planFortschritt(state.plan);
   var bef = L.erstbefuellung(state.artikel, einst());
   var warnungen = L.mhdWarnungen(state.artikel, heute);
   var ziel = einst().zielTage;
@@ -202,21 +218,21 @@ function renderStart() {
   h += '<div class="karte"><div class="ring"><div class="zahl">' + Math.floor(gesamt.gesamt) + ' <small>Tage</small></div>' +
     '<div class="label">REICHWEITE DEINES VORRATS</div></div>' +
     '<div class="balken"><i class="' + balkenFarbe(gesamtPct) + '" style="width:' + gesamtPct + '%"></i></div>' +
-    '<div class="klein">' + gesamtPct + ' % vom ' + ziel + '-Tage-Ziel' +
+    '<div class="klein">' + gesamtPct + ' % vom Ziel: ' + ziel + ' Tage Vorrat' +
     (gesamt.schwaechster ? ' · schwächste Position: <b>' + esc(gesamt.schwaechster.name) + '</b> (noch ' + fmtMenge(gesamt.schwaechster.tage) + ' Tage)' : '') +
     '</div></div>';
 
-  function gruppenZeile(name, stats, istWasser) {
-    var p = istWasser ? stats.prozent : stats.prozent;
+  function gruppenZeile(name, stats) {
+    var p = stats.prozent;
     return '<div class="zeile"><span class="name"><span class="ampel ' + balkenFarbe(p) + '"></span>' + name + '</span>' +
       '<span class="wert">noch ' + fmtMenge(stats.reichweite) + ' Tage · <span class="pct" style="color:' + (p >= 75 ? '#43b581' : (p >= 40 ? '#f5a623' : '#e5534b')) + '">' + p + ' %</span></span></div>';
   }
   var lmStats = L.gruppenStats(state.artikel.filter(function (a) { return L.LEBENSMITTEL_KATEGORIEN.indexOf(a.kategorie) >= 0; }), einst());
+  var hygieneStats = L.gruppenStats(state.artikel.filter(function (a) { return a.kategorie === 'Hygiene-Vorrat'; }), einst());
   h += '<div class="karte"><div class="gross">Deine Gruppen</div>' +
-    gruppenZeile('Lebensmittel', lmStats, false) +
-    gruppenZeile('Wasser', gesamt.wasser, true) +
-    '<div class="zeile"><span class="name"><span class="ampel ' + balkenFarbe(plan.prozent) + '"></span>Überlebens-Ausrüstung</span>' +
-    '<span class="wert">' + plan.erledigt + ' von ' + plan.gesamt + ' Punkten · <span class="pct" style="color:' + (plan.prozent >= 75 ? '#43b581' : (plan.prozent >= 40 ? '#f5a623' : '#e5534b')) + '">' + plan.prozent + ' %</span></span></div>' +
+    gruppenZeile('Lebensmittel', lmStats) +
+    gruppenZeile('Wasser', gesamt.wasser) +
+    gruppenZeile('Hygiene', hygieneStats) +
     '</div>';
 
   if (warnungen.length) {
@@ -378,30 +394,6 @@ function renderKaufen() {
   document.getElementById('view-kaufen').innerHTML = h;
 }
 
-/* ---------- Plan ---------- */
-
-function renderPlan() {
-  var plan = L.planFortschritt(state.plan);
-  var h = '<div class="karte"><div class="ring"><div class="zahl">' + plan.prozent + ' <small>%</small></div>' +
-    '<div class="label">ÜBERLEBENSPLAN · ' + plan.erledigt + ' VON ' + plan.gesamt + ' PUNKTEN</div></div>' +
-    '<div class="balken"><i class="' + balkenFarbe(plan.prozent) + '" style="width:' + plan.prozent + '%"></i></div>' +
-    '<div class="klein">Checkliste nach den BBK-Kategorien. Hake ab, was du hast – der Fortschritt zählt auf der Startseite als „Überlebens-Ausrüstung“.</div></div>';
-
-  L.PLAN_KATEGORIEN.forEach(function (kat) {
-    var erledigt = kat.punkte.filter(function (p) { return state.plan[p.id]; }).length;
-    h += '<div class="karte"><div class="kat-titel"><span class="gross" style="margin:0">' + esc(kat.name) + '</span><span class="pct">' + erledigt + '/' + kat.punkte.length + '</span></div>';
-    if (kat.warnung) h += '<div class="plan-warnung">' + esc(kat.warnung) + '</div>';
-    kat.punkte.forEach(function (p) {
-      var an = !!state.plan[p.id];
-      h += '<label class="plan-punkt"><input type="checkbox" data-plan="' + esc(p.id) + '"' + (an ? ' checked' : '') + '>' +
-        '<span class="text' + (an ? ' erledigt' : '') + '">' + esc(p.text) + '</span></label>';
-    });
-    h += '</div>';
-  });
-
-  document.getElementById('view-plan').innerHTML = h;
-}
-
 /* ---------- Einstellungen ---------- */
 
 function renderEinstellungen() {
@@ -425,7 +417,7 @@ function renderEinstellungen() {
   h += '<div class="karte"><div class="gross">🔄 Version & Update</div><div class="klein">Installierte Version: <b>' + APP_VERSION + '</b>' + (einstStatus ? '<br>' + esc(einstStatus) : '') + '</div>' +
     '<button class="knopf2" data-action="update-suchen">Nach Update suchen</button></div>';
 
-  h += '<div class="karte"><div class="gross">⚠️ Zurücksetzen</div><div class="klein">Setzt Bestand, Plan und Einstellungen auf den Anfangszustand zurück (Standardliste leer). Exportiere vorher deine Daten, wenn du sie behalten willst.</div>' +
+  h += '<div class="karte"><div class="gross">⚠️ Zurücksetzen</div><div class="klein">Setzt Bestand und Einstellungen auf den Anfangszustand zurück (Standardliste leer). Exportiere vorher deine Daten, wenn du sie behalten willst.</div>' +
     '<button class="knopf2 knopf-gefahr" data-action="reset">App zurücksetzen</button></div>';
 
   document.getElementById('view-einstellungen').innerHTML = h;
@@ -669,7 +661,7 @@ document.addEventListener('click', function (ev) {
     try {
       var neu = JSON.parse(text);
       if (!neu || !Array.isArray(neu.artikel) || !neu.einstellungen) throw new Error('Format');
-      neu.plan = neu.plan || {}; neu.manuell = neu.manuell || []; neu.entfernteStandard = neu.entfernteStandard || [];
+      neu.manuell = neu.manuell || []; neu.entfernteStandard = neu.entfernteStandard || [];
       state = startdatenZusammenfuehren(neu);
       speichern(); render();
       toast('Import erfolgreich ✓');
@@ -692,12 +684,6 @@ document.addEventListener('click', function (ev) {
 });
 
 document.addEventListener('change', function (ev) {
-  var planId = ev.target.getAttribute && ev.target.getAttribute('data-plan');
-  if (planId) {
-    state.plan[planId] = ev.target.checked;
-    speichern(); render();
-    return;
-  }
   var manuellId = ev.target.getAttribute && ev.target.getAttribute('data-manuell-check');
   if (manuellId) {
     state.manuell.forEach(function (m) { if (m.id === manuellId) m.erledigt = ev.target.checked; });
