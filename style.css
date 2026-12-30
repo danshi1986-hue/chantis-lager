@@ -1,0 +1,172 @@
+/* Chantis Lager – dunkles, klares Design (wie die freigegebenen Mockups) */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+  background: #0d0f12; color: #e8ecf1;
+  padding-bottom: calc(76px + env(safe-area-inset-bottom));
+  max-width: 560px; margin: 0 auto;
+}
+.versteckt { display: none !important; }
+
+/* Kopfzeile */
+.appbar {
+  background: #1d2129; padding: 14px 18px 12px;
+  border-bottom: 2px solid #f5a623;
+  display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  position: sticky; top: 0; z-index: 20;
+}
+.appbar .titel { color: #fff; font-size: 20px; font-weight: 700; }
+.appbar .unter { color: #f5a623; font-size: 12px; margin-top: 2px; }
+.zahnrad { background: none; border: none; font-size: 22px; cursor: pointer; padding: 6px; min-width: 44px; min-height: 44px; }
+
+/* Update-Banner */
+.update-banner {
+  background: #f5a623; color: #101216; padding: 10px 14px;
+  display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  font-size: 13.5px; font-weight: 600;
+}
+.update-banner button {
+  background: #101216; color: #f5a623; border: none; border-radius: 9px;
+  padding: 8px 12px; font-weight: 700; cursor: pointer; min-height: 40px;
+}
+
+/* Inhalt & Karten */
+main { padding: 14px; }
+.karte {
+  background: #1d2129; border: 1px solid #2c313a; border-radius: 14px;
+  padding: 13px 14px; margin-bottom: 11px;
+}
+.gross { color: #fff; font-size: 15px; font-weight: 700; margin-bottom: 6px; overflow-wrap: anywhere; }
+.klein { color: #aeb6c2; font-size: 12.5px; line-height: 1.5; }
+.klein b { color: #e8ecf1; }
+.balken { background: #0d0f12; border-radius: 7px; height: 14px; overflow: hidden; margin: 7px 0 5px; }
+.balken i { display: block; height: 100%; border-radius: 7px; max-width: 100%; }
+.gruen { background: #43b581; } .gelb { background: #f5a623; } .rot { background: #e5534b; }
+.ampel { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; flex: none; }
+.ampel.gruen { background: #43b581; } .ampel.gelb { background: #f5a623; } .ampel.rot { background: #e5534b; } .ampel.keine { background: #39404c; }
+.zeile { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #262b34; gap: 8px; }
+.zeile:last-child { border-bottom: none; }
+.name { color: #e8ecf1; font-size: 13.5px; min-width: 0; overflow-wrap: anywhere; }
+.wert { color: #aeb6c2; font-size: 12px; text-align: right; flex: none; }
+.pct { font-weight: 700; font-size: 13px; }
+.badge { display: inline-block; font-size: 10.5px; font-weight: 700; padding: 2.5px 8px; border-radius: 9px; color: #101216; white-space: nowrap; }
+.b-gruen { background: #43b581; } .b-gelb { background: #f5a623; } .b-rot { background: #e5534b; color: #fff; } .b-grau { background: #39404c; color: #cfd6df; }
+.ring { text-align: center; padding: 6px 0 2px; }
+.ring .zahl { color: #fff; font-size: 46px; font-weight: 800; line-height: 1.1; }
+.ring .zahl small { font-size: 19px; color: #aeb6c2; font-weight: 600; }
+.ring .label { color: #f5a623; font-size: 13px; font-weight: 700; letter-spacing: .4px; }
+.preis { color: #43b581; font-weight: 700; }
+.altpreis { color: #8b93a1; text-decoration: line-through; font-size: 11px; }
+.warnung { color: #f5a623; }
+
+/* Knöpfe */
+.knopf {
+  background: #f5a623; color: #101216; text-align: center; font-weight: 700; font-size: 14px;
+  padding: 12px; border-radius: 11px; border: none; cursor: pointer; width: 100%; min-height: 48px;
+}
+.knopf2 {
+  background: #232833; color: #e8ecf1; text-align: center; font-weight: 600; font-size: 13px;
+  padding: 11px; border-radius: 11px; border: 1px solid #39404c; cursor: pointer; width: 100%; min-height: 46px; margin-top: 8px;
+}
+.knopf-gefahr { background: #e5534b; color: #fff; }
+.mini-knopf {
+  background: #232833; color: #e8ecf1; border: 1px solid #39404c; border-radius: 9px;
+  min-width: 44px; min-height: 44px; font-size: 18px; font-weight: 700; cursor: pointer; flex: none;
+}
+.mini-knopf.plus { background: #f5a623; color: #101216; border: none; }
+
+/* Artikel-Karten im Lager */
+.artikel-kopf { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; cursor: pointer; }
+.artikel-kopf .name { font-size: 14.5px; font-weight: 600; }
+.artikel-meta { color: #aeb6c2; font-size: 12px; margin-top: 2px; line-height: 1.45; overflow-wrap: anywhere; }
+.artikel-aktion { display: flex; gap: 8px; align-items: center; margin-top: 9px; }
+.artikel-aktion .ist-anzeige { flex: 1; font-size: 13px; color: #cfd6df; min-width: 0; }
+.kat-titel { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.kat-titel .pct { color: #f5a623; }
+
+/* Kaufen */
+.kauf-status { font-size: 12px; font-weight: 700; }
+.kauf-status.angebot { color: #43b581; } .kauf-status.knapp { color: #e5534b; } .kauf-status.warten { color: #f5a623; }
+.check-knopf {
+  background: #43b581; color: #101216; border: none; border-radius: 10px; font-weight: 700;
+  padding: 10px 12px; cursor: pointer; min-height: 44px; font-size: 13px; white-space: nowrap;
+}
+.manuell-zeile { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #262b34; }
+.manuell-zeile:last-child { border-bottom: none; }
+.manuell-zeile input[type="checkbox"] { width: 22px; height: 22px; flex: none; accent-color: #43b581; }
+.manuell-zeile .text { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 13.5px; }
+.manuell-zeile .text.erledigt { text-decoration: line-through; color: #8b93a1; }
+.loeschen-knopf { background: none; border: none; color: #e5534b; font-size: 17px; cursor: pointer; min-width: 40px; min-height: 40px; flex: none; }
+
+/* Plan */
+.plan-punkt { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-bottom: 1px solid #262b34; cursor: pointer; }
+.plan-punkt:last-child { border-bottom: none; }
+.plan-punkt input[type="checkbox"] { width: 22px; height: 22px; flex: none; margin-top: 1px; accent-color: #43b581; }
+.plan-punkt .text { font-size: 13.5px; line-height: 1.45; min-width: 0; overflow-wrap: anywhere; }
+.plan-punkt .text.erledigt { color: #8b93a1; text-decoration: line-through; }
+.plan-warnung { background: rgba(229, 83, 75, .12); border: 1px solid #e5534b; color: #ffb3ae; border-radius: 10px; padding: 9px 11px; font-size: 12.5px; line-height: 1.5; margin-bottom: 8px; }
+
+/* Untere Navigation */
+.bottomnav {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+  display: flex; background: #101216; border-top: 1px solid #2c313a;
+  padding-bottom: env(safe-area-inset-bottom);
+  max-width: 560px; margin: 0 auto;
+}
+.bottomnav button {
+  flex: 1; background: none; border: none; color: #8b93a1; font-size: 11px;
+  padding: 9px 0 11px; cursor: pointer; position: relative; min-height: 56px; font-family: inherit;
+}
+.bottomnav button.aktiv { color: #f5a623; font-weight: 700; }
+.bottomnav .icon { font-size: 17px; display: block; margin-bottom: 2px; }
+.nav-badge {
+  position: absolute; top: 5px; right: calc(50% - 22px);
+  background: #e5534b; color: #fff; font-size: 10.5px; font-weight: 700;
+  min-width: 19px; height: 19px; border-radius: 10px; line-height: 19px; padding: 0 4px;
+}
+
+/* Dialoge */
+.dialog-decke {
+  position: fixed; inset: 0; background: rgba(0,0,0,.65); z-index: 50;
+  display: flex; align-items: flex-end; justify-content: center;
+}
+.dialog {
+  background: #16191f; width: 100%; max-width: 560px; max-height: 88vh; overflow-y: auto;
+  border-radius: 18px 18px 0 0; border-top: 2px solid #f5a623; padding: 16px;
+}
+.dialog h3 { color: #fff; font-size: 16.5px; margin-bottom: 10px; overflow-wrap: anywhere; }
+.feld { margin-bottom: 11px; }
+.feld label { display: block; color: #aeb6c2; font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+.feld input, .feld select, .feld textarea {
+  width: 100%; background: #0d0f12; color: #e8ecf1; border: 1px solid #39404c; border-radius: 9px;
+  padding: 10px; font-size: 14.5px; font-family: inherit; min-height: 44px;
+}
+.feld textarea { min-height: 90px; resize: vertical; }
+.feld-reihe { display: flex; gap: 9px; }
+.feld-reihe .feld { flex: 1; min-width: 0; }
+.dialog-knöpfe { display: flex; gap: 9px; margin-top: 13px; }
+.dialog-knöpfe .knopf, .dialog-knöpfe .knopf2 { margin-top: 0; }
+.charge-zeile { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid #262b34; font-size: 13px; }
+.charge-zeile:last-child { border-bottom: none; }
+
+/* Toast */
+.toast {
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: 92px; z-index: 60;
+  background: #43b581; color: #101216; font-weight: 700; font-size: 13.5px;
+  padding: 11px 18px; border-radius: 11px; box-shadow: 0 6px 20px rgba(0,0,0,.5);
+  max-width: calc(100vw - 32px); text-align: center;
+}
+.toast.fehler { background: #e5534b; color: #fff; }
+
+/* Einstellungen */
+.einst-zeile { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid #262b34; }
+.einst-zeile:last-child { border-bottom: none; }
+.einst-zeile input {
+  width: 92px; background: #0d0f12; color: #e8ecf1; border: 1px solid #39404c; border-radius: 9px;
+  padding: 9px; font-size: 14.5px; text-align: center; min-height: 44px;
+}
+.suchfeld {
+  width: 100%; background: #0d0f12; color: #e8ecf1; border: 1px solid #39404c; border-radius: 10px;
+  padding: 11px; font-size: 14.5px; margin-bottom: 11px; min-height: 46px; font-family: inherit;
+}
